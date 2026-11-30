@@ -6,11 +6,41 @@ defined( 'ABSPATH' ) || exit;
 final class Company_Profile {
 	const PROFILE = 'saponine_company_profile';
 	const CATALOG = 'saponine_catalog_content';
-	private const FIELDS = array(
-		'intro' => 'معرفی شرکت', 'mission' => 'مأموریت', 'vision' => 'چشم‌انداز', 'values' => 'ارزش‌های کلیدی',
-		'story' => 'داستان برند', 'portfolio' => 'معرفی خانوادهٔ برندها', 'hero_image' => 'نشانی عکس سربرگ دربارهٔ ما',
-		'pharmacy_image' => 'نشانی عکس داروخانه و تیم', 'story_image' => 'نشانی عکس داستان برند', 'logo_image' => 'نشانی لوگوی شرکت در صفحات داخلی',
+	// The previous release saved the displayed demo text when an editor saved this form.
+	private const OLD_COPY = array(
+		'intro' => 'ساپونین یک برند داروسازی است که مکمل‌های گیاهی و محصولات مراقبت از پوست را در یک مجموعه گرد هم آورده است.',
+		'mission' => 'اطلاعات هر محصول را روشن و در دسترس می‌گذاریم تا انتخاب آن در کنار راهنمایی داروساز آسان‌تر شود.',
+		'vision' => 'می‌خواهیم بین شناخت ترکیبات گیاهی و نیازهای روزمرهٔ مراقبت از سلامت، ارتباطی روشن ایجاد کنیم.',
+		'values' => 'شفافیت در معرفی محصول، توجه به کیفیت و احترام به انتخاب مصرف‌کننده.',
+		'story' => "نام ساپونین از دنیای ترکیبات گیاهی می‌آید. این نگاه در معرفی خانواده‌های مختلف مجموعه، از مکمل‌های روزانه تا مراقبت از پوست، دیده می‌شود.\n\nهر خانواده با نام و بسته‌بندی خودش معرفی می‌شود. در صفحهٔ هر محصول می‌توانید توضیحات، شکل عرضه و راه دسترسی به داروخانه‌ها را یک‌جا ببینید.",
 	);
+	const PRINCIPLES = array(
+		'quality' => array( 'کیفیت و ایمنی', 'Quality & Safety' ),
+		'science' => array( 'دانش و نوآوری', 'Science & Innovation' ),
+		'efficacy' => array( 'اثربخشی و مسئولیت‌پذیری', 'Efficacy & Responsibility' ),
+		'trust' => array( 'صداقت و اعتماد', 'Integrity & Trust' ),
+		'collaboration' => array( 'همکاری و بهبود مستمر', 'Collaboration & Continuous Improvement' ),
+	);
+	const DIRECTIONS = array(
+		'range' => 'توسعه سبد محصولات',
+		'manufacturing' => 'مشارکت در ساخت',
+		'licensing' => 'همکاری‌های تحت لیسانس',
+	);
+	private const FIELDS = array(
+		'headline' => 'عنوان معرفی', 'intro' => 'آغاز داستان شرکت', 'story' => 'ادامهٔ داستان شرکت',
+		'vision' => 'چشم‌انداز', 'mission' => 'رسالت', 'values' => 'مقدمهٔ اختیاری ارزش‌ها',
+		'future' => 'معرفی افق پیش رو', 'slogan_en' => 'شعار انگلیسی', 'slogan_fa' => 'شعار فارسی', 'slogan_note' => 'توضیح شعار',
+		'portfolio' => 'معرفی خانوادهٔ برندها', 'hero_image' => 'نشانی عکس سربرگ دربارهٔ ما',
+		'pharmacy_image' => 'نشانی عکس افق پیش رو', 'story_image' => 'نشانی عکس داستان برند', 'logo_image' => 'نشانی لوگوی شرکت در صفحات داخلی',
+	);
+
+	private static function fields() {
+		$fields = self::FIELDS;
+		foreach ( self::PRINCIPLES as $key => $names ) {
+			$fields[ $key ] = $names[0];
+		}
+		return $fields + self::DIRECTIONS;
+	}
 	public static function boot() {
 		add_action( 'admin_menu', static function() {
 			add_theme_page( 'معرفی و برندهای ساپونین', 'معرفی و برندهای ساپونین', 'manage_options', 'saponine-company-profile', array( __CLASS__, 'settings_page' ) );
@@ -22,20 +52,41 @@ final class Company_Profile {
 	}
 	public static function content() {
 		$image = SAPONINE_STUDIO_URL . 'assets/images/';
-		return wp_parse_args( get_option( self::PROFILE, array() ), array(
-			'intro' => 'ساپونین یک برند داروسازی است که مکمل‌های گیاهی و محصولات مراقبت از پوست را در یک مجموعه گرد هم آورده است.',
-			'mission' => 'اطلاعات هر محصول را روشن و در دسترس می‌گذاریم تا انتخاب آن در کنار راهنمایی داروساز آسان‌تر شود.',
-			'vision' => 'می‌خواهیم بین شناخت ترکیبات گیاهی و نیازهای روزمرهٔ مراقبت از سلامت، ارتباطی روشن ایجاد کنیم.',
-			'values' => 'شفافیت در معرفی محصول، توجه به کیفیت و احترام به انتخاب مصرف‌کننده.',
-			'story' => "نام ساپونین از دنیای ترکیبات گیاهی می‌آید. این نگاه در معرفی خانواده‌های مختلف مجموعه، از مکمل‌های روزانه تا مراقبت از پوست، دیده می‌شود.\n\nهر خانواده با نام و بسته‌بندی خودش معرفی می‌شود. در صفحهٔ هر محصول می‌توانید توضیحات، شکل عرضه و راه دسترسی به داروخانه‌ها را یک‌جا ببینید.",
+		$saved = (array) get_option( self::PROFILE, array() );
+		if ( empty( $saved['_edition'] ) ) {
+			foreach ( self::OLD_COPY as $key => $demo ) {
+				if ( isset( $saved[ $key ] ) && str_replace( "\r\n", "\n", $saved[ $key ] ) === $demo ) {
+					unset( $saved[ $key ] );
+				}
+			}
+		}
+		return wp_parse_args( $saved, array(
+			'headline' => 'دانش روز، تجربه ارزشمند، تعهد به سلامت',
+			'intro' => 'فعالیت ساپونین ایران در صنعت داروسازی از سال ۱۳۶۸ آغاز شد؛ مسیری که با تولید صابون‌های دارویی شروع شد و امروز حوزه‌هایی همچون قرص، مکمل، شامپوهای دارویی، لوسیون و صابون را در بر می‌گیرد.',
+			'story' => "ما در ساپونین، سلامت را با دانش، دقت و مسئولیت‌پذیری پیوند می‌دهیم. باور داریم پشت هر محصول قابل‌اعتماد، دانش تخصصی، انتخاب‌های دقیق و تعهد به کیفیت قرار دارد.\n\nامروز با تکیه بر تجربه و توانمندی‌های موجود در سازمان، برای تکمیل سبد محصولات، ارتقای قابلیت‌های تولیدی و گسترش همکاری‌های تخصصی در صنعت داروسازی گام برمی‌داریم؛ با هدف پاسخ‌گویی بهتر به نیازهای بازار سلامت و خلق ارزشی ماندگار.",
+			'vision' => 'حرکت به سوی جایگاهی پایدار در صنعت داروسازی ایران، با سبدی متنوع و رقابت‌پذیر از محصولات سلامت‌محور و توانمندی در توسعه و تولید؛ به‌گونه‌ای که گزینه ای قابل ‌اعتماد برای حضور در بازار سلامت و همزیستی با شرکای تجاری باشیم.',
+			'mission' => 'توسعه و تولید محصولات دارویی و مکمل‌های سلامت‌محور با تکیه بر دانش علمی، فناوری مناسب و فرآیندهای تولید و کنترل کیفیت قابل‌اعتماد؛ با هدف پاسخ‌گویی به نیازهای سلامت و ایجاد ارزش برای جامعه مخاطب در حوزه سلامت.',
+			'values' => '',
+			'quality' => 'کیفیت برای ما یک انتخاب نیست؛ بلکه تعهدی است که در این مسیر نقشه راه ماست.',
+			'science' => 'بهره گیری از دانش روز، تفکر علمی و راهکارهای نوآورانه محرک‌ اصلی در مسیر پیشرفت و بهبود فرآیندهای اجرائی ماست.',
+			'efficacy' => 'پایبندی به تطابق با استانداردهای روز و جاری در صنعت همواره رسالت ما در بهره وری مورد انتظار در این مسیر بوده است.',
+			'trust' => 'اعتماد را با شفافیت، پایبندی به تعهدات و رفتار حرفه‌ای در ارتباط با کلیه سطوح مخاطب خواهیم ساخت.',
+			'collaboration' => 'به قدرت همکاری، تبادل دانش و بهبود مستمر برای رشد مشترک و ارزش‌آفرینی پایدار اعتقاد داریم.',
+			'future' => 'نگاه ساپونین به آینده بر سه محور استوار است:',
+			'range' => 'تکمیل و تنوع‌بخشی به محصولات دارویی و مکمل‌ها.',
+			'manufacturing' => 'گسترش همکاری با شرکت‌های دارویی و مجموعه‌های تخصصی.',
+			'licensing' => 'بهره‌گیری از ظرفیت همکاری‌های بین‌المللی',
+			'slogan_en' => 'Science. Efficacy. Trust.',
+			'slogan_fa' => 'دانش، اثربخشی، اعتماد',
+			'slogan_note' => 'سه اصل بنیادین در نگاه ساپونین به داروسازی و سلامت.',
 			'portfolio' => 'هر خانوادهٔ ساپونین روی نیاز مشخصی تمرکز دارد. با انتخاب هر برند می‌توانید معرفی آن و محصولات مرتبط را ببینید.',
 			'hero_image' => $image . 'about-editorial.jpg', 'pharmacy_image' => $image . 'pharmacy-editorial.jpg',
 			'story_image' => $image . 'hero.jpg', 'logo_image' => $image . 'logo.png',
 		) );
 	}
 	public static function clean_profile( $input ) {
-		$out = array();
-		foreach ( self::FIELDS as $key => $name ) {
+		$out = array( '_edition' => 1 );
+		foreach ( self::fields() as $key => $name ) {
 			if ( ! isset( $input[ $key ] ) || ! is_string( $input[ $key ] ) ) { continue; }
 			$out[ $key ] = false !== strpos( $key, '_image' ) ? esc_url_raw( $input[ $key ], array( 'http', 'https' ) ) : sanitize_textarea_field( $input[ $key ] );
 		}
@@ -68,10 +119,10 @@ final class Company_Profile {
 		if ( ! current_user_can( 'manage_options' ) ) { return; }
 		$profile = self::content();
 		$catalog = get_option( self::CATALOG, array() );
-		echo '<div class="wrap" style="max-width:900px"><h1>معرفی شرکت و برندهای ساپونین</h1><p>متن‌های شروع و عکس‌های معرفی نمونه‌اند. برای استفاده از عکس خودتان، نشانی فایل را از کتابخانهٔ رسانه کپی کنید.</p><form action="options.php" method="post">';
+		echo '<div class="wrap" style="max-width:900px"><h1>معرفی شرکت و برندهای ساپونین</h1><p>برای استفاده از عکس خودتان، نشانی فایل را از کتابخانهٔ رسانه کپی کنید.</p><form action="options.php" method="post">';
 		settings_fields( 'sn_company_content' );
 		echo '<h2>دربارهٔ شرکت</h2>';
-		foreach ( self::FIELDS as $key => $label ) { self::field( self::PROFILE . '[' . $key . ']', $label, $profile[ $key ], false !== strpos( $key, '_image' ) ); }
+		foreach ( self::fields() as $key => $label ) { self::field( self::PROFILE . '[' . $key . ']', $label, $profile[ $key ], false !== strpos( $key, '_image' ) ); }
 		echo '<h2>صفحات برندها</h2><p>اگر یک فیلد را خالی بگذارید، از محتوای همان برند یا محصول در صفحهٔ اصلی استفاده می‌شود.</p>';
 		foreach ( Portal::brands() as $slug => $brand ) {
 			echo '<details><summary style="cursor:pointer;padding:10px 0"><strong>' . esc_html( $brand['title'] ) . '</strong></summary>';

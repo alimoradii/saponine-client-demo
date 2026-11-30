@@ -63,3 +63,5 @@ Its complete text links to https://alimoradicoach.ir/. A matching fallback appea
 ## Province map and editorial photos in 1.4
 
 Iranian province outlines are derived from Natural Earth Admin 1 (public domain). Source: https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/ . The example street illustration is schematic. The about and pharmacy editorial photographs were generated for this design. Product photographs, logos and local typefaces are from the supplied Saponine package.
+
+The bundled Sohrevardi neighbourhood map (sohrevardi-map.webp) uses street and land-use data © OpenStreetMap contributors, licensed under the Open Data Commons Open Database License. The map is centred on the Tehran viewport supplied by Saponine. Attribution and licensing: https://www.openstreetmap.org/copyright . Map data: https://api.openstreetmap.org/api/0.6/map?bbox=51.4370,35.7357,51.4530,35.7443 .

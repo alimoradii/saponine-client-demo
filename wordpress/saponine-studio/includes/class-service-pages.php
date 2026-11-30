@@ -7,6 +7,15 @@ final class Service_Pages {
 	const OPTION = 'saponine_services';
 	const APPLICATION = 'sn_application';
 	const MAX_PDF = 2097152;
+	private const OFFICE_LAT = '35.740';
+	private const OFFICE_LON = '51.445';
+	private const OFFICE_MAP = 'https://neshan.org/maps/places/_bvZA3_xu2t5#c35.740-51.445-15z-0p';
+	private const OFFICE_DIRECTIONS = 'https://neshan.org/maps/places/_bvZA3_xu2t5#c30.367-56.055-18z-0p';
+	private const OLD_CONTACT = array(
+		'phone' => '۰۲۱–XXXX–۱۰۰۰', 'fax' => '۰۲۱–XXXX–۱۰۰۱', 'email' => 'info@saponine.example',
+		'address' => 'تهران، خیابان نمونه، کوچه بهار، ساختمان سپید، طبقه دوم',
+		'lat' => '35.70', 'lon' => '51.40', 'neshan' => '', 'sample' => '1',
+	);
 
 	public static function boot() {
 		add_action( 'init', array( __CLASS__, 'register_applications' ) );
@@ -37,14 +46,21 @@ final class Service_Pages {
 		}
 		return array(
 			'pharmacies' => $pharmacies,
-			'contact' => array( 'phone' => '۰۲۱–XXXX–۱۰۰۰', 'fax' => '۰۲۱–XXXX–۱۰۰۱', 'email' => 'info@saponine.example',
-				'address' => 'تهران، خیابان نمونه، کوچه بهار، ساختمان سپید، طبقه دوم', 'lat' => '35.70', 'lon' => '51.40', 'neshan' => '', 'sample' => '1' ),
+			'contact' => array(
+				'phone' => '+98-21-86030097', 'factory_phone' => '+98-38-333486983', 'fax' => '+98-21-86031876',
+				'address' => 'تهران، سهروردی شمالی، خیابان شهید قندی، کوچه بیستم، پلاک ۵، طبقه دوم.',
+				'postal_code' => '1556613315', 'website' => 'https://www.saponineco.com/', 'email' => '',
+				'linkedin' => 'https://www.linkedin.com/company/saponine-pharmaceutical-co/',
+				// The Word document gives a map viewport, not surveyed pin coordinates.
+				'lat' => self::OFFICE_LAT, 'lon' => self::OFFICE_LON, 'area_only' => '1',
+				'neshan' => self::OFFICE_DIRECTIONS, 'sample' => '',
+			),
 			'faq' => array(
 				array( 'topic' => 'محصولات', 'question' => 'محصولات ساپونین را از کجا ببینم؟', 'answer' => 'از فهرست بالای صفحه وارد «محصولات» شوید. با انتخاب تصویر یا نام محصول، صفحه معرفی آن باز می‌شود.' ),
 				array( 'topic' => 'محصولات', 'question' => 'چطور محصولات یک برند را پیدا کنم؟', 'answer' => 'در آرشیو محصولات، برند را انتخاب کنید تا فهرست همان برند نمایش داده شود.' ),
 				array( 'topic' => 'داروخانه‌ها', 'question' => 'چگونه داروخانه‌های استان خود را پیدا کنم؟', 'answer' => 'در صفحه داروخانه‌ها، نام استان را جستجو کنید یا روی آن در نقشه بزنید. فهرست زیر نقشه با انتخاب شما تغییر می‌کند.' ),
 				array( 'topic' => 'داروخانه‌ها', 'question' => 'برای اطلاع از موجودی چه کنم؟', 'answer' => 'پس از انتخاب داروخانه، از شماره‌ای که در کارت آن درج شده است برای استعلام موجودی استفاده کنید. کارت‌های دارای برچسب نمونه صرفاً برای نمایش قالب هستند.' ),
-				array( 'topic' => 'ارتباط', 'question' => 'راه‌های ارتباط با ساپونین کدام‌اند؟', 'answer' => 'نشانی، تلفن و ایمیل در صفحه «تماس با ما» درج شده‌اند. اگر اطلاعات نمایشی باشند با برچسب نمونه مشخص می‌شوند.' ),
+				array( 'topic' => 'ارتباط', 'question' => 'راه‌های ارتباط با ساپونین کدام‌اند؟', 'answer' => 'شماره‌های دفتر و کارخانه، نشانی پستی و مسیر دفتر در نشان را در صفحه «تماس با ما» ببینید.' ),
 				array( 'topic' => 'همکاری', 'question' => 'چگونه درخواست همکاری ارسال کنم؟', 'answer' => 'در «فرم همکاری» مشخصات و موقعیت شغلی مورد نظر خود را وارد کنید و رزومه را در قالب PDF بفرستید.' ),
 			),
 			'process' => array(
@@ -63,7 +79,34 @@ final class Service_Pages {
 		);
 	}
 
-	private static function data() { return array_replace( self::defaults(), (array) get_option( self::OPTION, array() ) ); }
+	private static function data() {
+		$defaults = self::defaults();
+		$saved = (array) get_option( self::OPTION, array() );
+		$contact = (array) ( $saved['contact'] ?? array() );
+		if ( empty( $contact['_edition'] ) ) {
+			// A previous settings save also persisted the old demo values.
+			$custom = array_diff_assoc( $contact, self::OLD_CONTACT );
+			foreach ( array( 'lat', 'lon' ) as $axis ) {
+				if ( isset( $contact[ $axis ] ) && is_numeric( $contact[ $axis ] ) && (float) $contact[ $axis ] === (float) self::OLD_CONTACT[ $axis ] ) {
+					unset( $custom[ $axis ] );
+				}
+			}
+			if ( $custom && ! empty( $contact['sample'] ) ) {
+				$custom['sample'] = '1';
+			}
+			if ( array_intersect_key( $custom, array_flip( array( 'address', 'lat', 'lon', 'neshan' ) ) ) ) {
+				// Keep an owner's location together; never inherit half a coordinate pair.
+				$has_pin = isset( $custom['lat'] ) || isset( $custom['lon'] );
+				$custom['lat'] = $has_pin ? ( $contact['lat'] ?? '' ) : '';
+				$custom['lon'] = $has_pin ? ( $contact['lon'] ?? '' ) : '';
+				$custom['neshan'] = $contact['neshan'] ?? '';
+				$custom['area_only'] = '';
+			}
+			$contact = $custom;
+		}
+		$saved['contact'] = array_replace( $defaults['contact'], $contact );
+		return array_replace( $defaults, $saved );
+	}
 	public static function contact_values() { return self::data()['contact']; }
 	private static function provinces() {
 		static $rows = null;
@@ -83,16 +126,24 @@ final class Service_Pages {
 		);
 	}
 	private static function contact_fields() {
-		return array( 'phone'=>'تلفن', 'fax'=>'فکس', 'email'=>'ایمیل', 'address'=>'نشانی', 'lat'=>'عرض جغرافیایی', 'lon'=>'طول جغرافیایی', 'neshan'=>'پیوند نشان (اختیاری)', 'sample'=>'اطلاعات نمونه' );
+		return array(
+			'phone'=>'تلفن دفتر مرکزی', 'factory_phone'=>'تلفن کارخانه', 'fax'=>'فکس', 'email'=>'ایمیل',
+			'address'=>'نشانی دفتر مرکزی', 'postal_code'=>'کد پستی', 'website'=>'وب‌سایت', 'linkedin'=>'لینکدین',
+			'lat'=>'عرض جغرافیایی', 'lon'=>'طول جغرافیایی', 'area_only'=>'مختصات فقط مرکز محدوده است',
+			'neshan'=>'پیوند مسیریابی نشان', 'sample'=>'اطلاعات نمونه',
+		);
 	}
 	public static function sanitize( $raw ) {
 		$raw = is_array( $raw ) ? $raw : array();
-		$out = array( 'contact' => array() );
+		$out = array( 'contact' => array( '_edition' => 1 ) );
 		foreach ( self::contact_fields() as $key => $label ) {
 			$value = isset( $raw['contact'][ $key ] ) && is_scalar( $raw['contact'][ $key ] ) ? trim( (string) $raw['contact'][ $key ] ) : '';
 			switch ( $key ) {
+				case 'area_only':
 				case 'sample': $value = '1' === $value ? '1' : ''; break;
 				case 'email': $value = sanitize_email( $value ); break;
+				case 'website':
+				case 'linkedin':
 				case 'neshan': $value = esc_url_raw( $value, array( 'https' ) ); break;
 				case 'lat':
 				case 'lon':
@@ -121,7 +172,7 @@ final class Service_Pages {
 	}
 	private static function admin_field( $name, $field, $label, $value ) {
 		echo '<label style="display:inline-grid;gap:3px;margin:5px 8px;vertical-align:middle">' . esc_html( $label );
-		if ( 'sample' === $field ) {
+		if ( 'sample' === $field || 'area_only' === $field ) {
 			echo '<input type="checkbox" name="' . esc_attr( $name ) . '" value="1" ' . checked( $value, '1', false ) . '>';
 		} elseif ( 'province' === $field ) {
 			echo '<select name="' . esc_attr( $name ) . '"><option value="">انتخاب استان</option>';
@@ -184,6 +235,10 @@ final class Service_Pages {
 			'fax'=>'<path d="M7 8V3h10v5M7 17H4V9h16v8h-3"/><path d="M7 14h10v7H7zM16 11h1"/>',
 			'email'=>'<rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3.5 6 8.5 7L20.5 6"/>',
 			'address'=>'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+			'factory_phone'=>'<path d="M3 20V9l6 3V8l6 3 1-8h3l2 17H3zM7 16h1m4 0h1m4 0h1"/>',
+			'postal_code'=>'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 14h6m-6 2h4m5-8h3v3h-3z"/>',
+			'website'=>'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+			'linkedin'=>'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7.5 10.5v6m0-9v.2m4.2 8.8v-6m0 2.2c0-3 5-3.1 5 .3v3.5"/>',
 		);
 		return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ( $paths[ $name ] ?? $paths['start'] ) . '</svg>';
 	}
@@ -238,39 +293,70 @@ final class Service_Pages {
 		self::accordion( $rows );
 		echo '<p class="sns-empty" role="status" data-sns-empty ' . ( $rows ? 'hidden' : '' ) . '>پرسشی با این مشخصات پیدا نشد.</p></div>';
 	}
-	private static function contact( $c ) {
+	private static function contact( $contact ) {
+		$map_url = '';
+		$office_preview = false;
+		$preview_url = self::OFFICE_DIRECTIONS === $contact['neshan'] ? self::OFFICE_MAP : $contact['neshan'];
+		$directions = array();
+		$located = is_numeric( $contact['lat'] ) && is_numeric( $contact['lon'] );
+		if ( $contact['neshan'] ) {
+			$directions['مسیریابی در نشان'] = $contact['neshan'];
+		}
+		if ( $located && empty( $contact['sample'] ) ) {
+			$lon = (float) $contact['lon'];
+			$lat = (float) $contact['lat'];
+			$coords = $lat . ',' . $lon;
+			$office_preview = ! empty( $contact['area_only'] ) && (float) self::OFFICE_LAT === $lat && (float) self::OFFICE_LON === $lon;
+			$map_args = array(
+				'bbox' => implode( ',', array( $lon - .008, $lat - .005, $lon + .008, $lat + .005 ) ),
+				'layer' => 'mapnik',
+			);
+			if ( empty( $contact['area_only'] ) ) {
+				$map_args['marker'] = $coords;
+				$directions['گوگل مپ'] = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $coords );
+				$directions['ویز'] = 'https://www.waze.com/ul?ll=' . rawurlencode( $coords ) . '&navigate=yes';
+			}
+			$map_url = add_query_arg( $map_args, 'https://www.openstreetmap.org/export/embed.html' );
+		}
+
 		self::banner( 'تماس با ما' );
-		echo '<div class="sns-wrap sns-contact"><div class="sns-contact-map">';
-		$located = '' !== $c['lat'] && '' !== $c['lon'];
-		if ( $located && empty( $c['sample'] ) ) {
-			$x = (float) $c['lon']; $y = (float) $c['lat'];
-			$bbox = implode( ',', array( $x-.015, $y-.01, $x+.015, $y+.01 ) );
-			$url = add_query_arg( array( 'bbox'=>$bbox, 'layer'=>'mapnik', 'marker'=>$y . ',' . $x ), 'https://www.openstreetmap.org/export/embed.html' );
-			echo '<iframe title="موقعیت روی نقشه" loading="lazy" referrerpolicy="no-referrer" src="' . esc_url( $url ) . '"></iframe>';
-		} else {
-			echo '<div class="sns-street-grid" aria-hidden="true"></div>' . ( $located ? '<div class="sns-map-pin" aria-hidden="true"></div>' : '' ) . '<p class="sns-map-caption">' . ( $located ? 'موقعیت نمونه · نقشه شماتیک' : 'موقعیت روی نقشه ثبت نشده است.' ) . '</p>';
-		}
-		echo '<div class="sns-directions">';
-		if ( $located ) {
-			$coords = $c['lat'] . ',' . $c['lon'];
-			$links = array( 'گوگل مپ'=>'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $coords ), 'ویز'=>'https://www.waze.com/ul?ll=' . rawurlencode( $coords ) . '&navigate=yes' );
-			if ( ! empty( $c['neshan'] ) ) { $links['نشان'] = $c['neshan']; }
-			foreach ( $links as $label=>$url ) { echo '<a target="_blank" rel="noopener noreferrer" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>'; }
-		}
-		echo '</div></div><section class="sns-contact-info"><h2>راه‌های ارتباط</h2>';
-		self::contact_details( $c );
-		echo '</section></div>';
+		require SAPONINE_STUDIO_PATH . 'templates/contact.php';
 	}
 
-	public static function contact_details( $c ) {
-		if ( $c['sample'] ) { echo '<small>اطلاعات نمونه</small>'; }
+	public static function contact_details( $contact ) {
+		if ( ! empty( $contact['sample'] ) ) {
+			echo '<small>اطلاعات نمونه</small>';
+		}
+		$labels = self::contact_fields();
+		$persian = array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' );
+		$arabic = array( '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩' );
 		echo '<dl>';
-		foreach ( array( 'phone'=>'شماره تماس', 'fax'=>'فکس', 'email'=>'ایمیل', 'address'=>'آدرس' ) as $field=>$label ) {
-			if ( empty( $c[ $field ] ) ) { continue; }
-			$value = esc_html( $c[ $field ] );
-			if ( empty( $c['sample'] ) && 'phone' === $field ) { $value = '<a href="tel:' . esc_attr( preg_replace( '/[^+0-9۰-۹٠-٩]/u', '', $c[ $field ] ) ) . '">' . $value . '</a>'; }
-			if ( empty( $c['sample'] ) && 'email' === $field ) { $value = '<a href="mailto:' . esc_attr( $c[ $field ] ) . '">' . $value . '</a>'; }
-			echo '<dt><span aria-hidden="true">' . self::icon( $field ) . '</span>' . esc_html( $label ) . '</dt><dd><bdi>' . $value . '</bdi></dd>';
+		foreach ( array( 'phone', 'factory_phone', 'fax', 'address', 'postal_code', 'website', 'linkedin', 'email' ) as $field ) {
+			if ( empty( $contact[ $field ] ) ) { continue; }
+			$value = $contact[ $field ];
+			$href = '';
+			$direction = 'auto';
+			if ( in_array( $field, array( 'phone', 'factory_phone', 'fax', 'postal_code' ), true ) ) {
+				$direction = 'ltr';
+				$ascii = str_replace( $arabic, range( 0, 9 ), str_replace( $persian, range( 0, 9 ), $value ) );
+				$value = str_replace( range( 0, 9 ), $persian, $ascii );
+				if ( empty( $contact['sample'] ) && in_array( $field, array( 'phone', 'factory_phone' ), true ) ) {
+					$href = 'tel:' . preg_replace( '/[^+0-9]/', '', $ascii );
+				}
+			} elseif ( 'website' === $field || 'linkedin' === $field ) {
+				$href = $value;
+				$value = 'website' === $field ? wp_parse_url( $href, PHP_URL_HOST ) : 'ساپونین در لینکدین';
+			} elseif ( 'email' === $field && empty( $contact['sample'] ) ) {
+				$href = 'mailto:' . $value;
+			}
+			echo '<dt><span aria-hidden="true">' . self::icon( $field ) . '</span>' . esc_html( $labels[ $field ] ) . '</dt>';
+			echo '<dd><bdi dir="' . esc_attr( $direction ) . '">';
+			if ( $href ) {
+				echo '<a href="' . esc_url( $href ) . '">' . esc_html( $value ) . '</a>';
+			} else {
+				echo esc_html( $value );
+			}
+			echo '</bdi></dd>';
 		}
 		echo '</dl>';
 	}
